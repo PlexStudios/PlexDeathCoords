@@ -22,7 +22,8 @@ import java.util.logging.Level;
 
 public final class PlexDeathCoords extends JavaPlugin implements Listener {
     private DeathStore store;
-    private Settings settings;
+    private volatile Settings settings;
+    private DeathPlaceholders placeholders;
     private CompletableFuture<Boolean> pendingReload;
 
     @Override
@@ -42,9 +43,25 @@ public final class PlexDeathCoords extends JavaPlugin implements Listener {
             }
             getServer().getPluginManager().registerEvents(this, this);
             getServer().getPluginManager().registerEvents(new DeathReminders(store, () -> settings), this);
+            if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+                registerPlaceholders();
+            }
         } catch (IOException | RuntimeException exception) {
             getLogger().log(Level.SEVERE, "Could not enable PlexDeathCoords; existing death data is untouched.", exception);
             getServer().getPluginManager().disablePlugin(this);
+        }
+    }
+
+    private void registerPlaceholders() {
+        try {
+            DeathPlaceholders expansion = new DeathPlaceholders(store, () -> settings, getPluginMeta());
+            if (expansion.register()) {
+                placeholders = expansion;
+            } else {
+                getLogger().warning("PlaceholderAPI rejected the plexdeathcoords placeholder expansion.");
+            }
+        } catch (LinkageError exception) {
+            getLogger().log(Level.WARNING, "Installed PlaceholderAPI is incompatible; placeholders are unavailable.", exception);
         }
     }
 
@@ -106,6 +123,10 @@ public final class PlexDeathCoords extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (placeholders != null) {
+            placeholders.unregister();
+            placeholders = null;
+        }
         if (pendingReload != null) {
             pendingReload.cancel(false);
             pendingReload = null;

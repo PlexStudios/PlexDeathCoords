@@ -28,6 +28,10 @@ messages:
   hours: '<value>h'
   days: '<value>d'
   no-death: '<gray>You have no saved death location.</gray>'
+  # Staff lookup with /lastdeath <player>; requires plexdeathcoords.others.
+  other-death: '<gray><white><player></white>''s last death: <white><coordinates></white><world_part><time_part></gray>'
+  other-no-death: '<gray><white><player></white> has no saved death location.</gray>'
+  player-not-found: '<red>No player named <white><player></white> has joined this server.</red>'
   cleared: '<gray>Your saved death location has been cleared.</gray>'
   clear-disabled: '<red>Clearing death locations is disabled.</red>'
   no-permission: '<red>You do not have permission to use this command.</red>'

@@ -3,11 +3,12 @@ version: '${version}'
 main: plex.deathcoords.PlexDeathCoords
 api-version: '1.21'
 description: Records each player's most recent death location.
+softdepend: [PlaceholderAPI]
 commands:
   lastdeath:
     description: Show, clear, or track your most recent death location.
     aliases: [deathcoords]
-    usage: /<command> [clear|compass]
+    usage: /<command> [clear|compass|<player>]
   plexdeathcoords:
     description: Reload PlexDeathCoords configuration.
     usage: /<command> reload
@@ -20,6 +21,9 @@ permissions:
     default: true
   plexdeathcoords.admin:
     description: Reload PlexDeathCoords configuration.
+    default: op
+  plexdeathcoords.others:
+    description: View another player's most recent death location.
     default: op
   plexdeathcoords.compass:
     description: Point a held compass towards your most recent death location.

@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+
+- `/lastdeath <player>` and `/deathcoords <player>` show another player's latest death, from in game or the console, for players known to the server's user cache. New permission `plexdeathcoords.others`, default op.
+- Optional PlaceholderAPI support (soft dependency): `%plexdeathcoords_has_death%`, `_x%`, `_y%`, `_z%`, `_coordinates%`, `_world%`, `_ago%` and `_timestamp%`.
+- New messages `other-death`, `other-no-death` and `player-not-found`; missing keys use bundled defaults.
+
+### Changed
+
+- `clear` and `compass` keep priority over player names. Tab completion adds online player names for staff.
+- Existing commands, permissions, configuration and `deaths.yml` format are unchanged.
+
+### Validation
+
+- `gradlew.bat clean build` (Java 21 target, warnings as errors): BUILD SUCCESSFUL; 58 tests, zero failures. New tests cover staff lookup from player and console, unknown/invalid names, subcommand priority, descriptor permissions/soft dependency, and every placeholder with and without a saved death.
+- Local console smoke tests, each with and without PlaceholderAPI 2.12.3: Paper 1.21.4 build 232 (Java 21), 26.3 build 205 and 26.4 build 58 (Java 25). Checked: startup, `/lastdeath <player>` for an offline cached player, not-found and console messages, reload, expansion registration surviving `/papi reload`, loading without PlaceholderAPI, and clean shutdown. No plugin exceptions were logged.
+- Not verified: placeholder values on a live server (PlaceholderAPI's `/papi parse` needs an online player; values are covered by unit tests), real client interaction, and Paper builds other than those listed.
+
 ## 1.1.0
 
 ### Added

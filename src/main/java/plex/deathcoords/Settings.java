@@ -91,6 +91,7 @@ final class Settings {
                 Placeholder.unparsed("world", ""), Placeholder.unparsed("x", ""),
                 Placeholder.unparsed("y", ""), Placeholder.unparsed("z", ""),
                 Placeholder.unparsed("value", ""), Placeholder.unparsed("command", ""),
+                Placeholder.unparsed("player", ""),
                 Placeholder.component("world_part", Component.empty()),
                 Placeholder.component("time_part", Component.empty()),
                 Placeholder.component("coordinates", Component.empty()),
@@ -139,7 +140,7 @@ final class Settings {
         return coordinates("last-death", death, now);
     }
 
-    Component coordinates(String key, DeathLocation death, long now) {
+    Component coordinates(String key, DeathLocation death, long now, TagResolver... extra) {
         String x = coordinate(death.x());
         String y = coordinate(death.y());
         String z = coordinate(death.z());
@@ -156,6 +157,15 @@ final class Settings {
                 Placeholder.component("z", clickable(z, copied, hover)),
                 Placeholder.unparsed("world", death.worldName()));
         Component worldPart = showWorld ? message("world", values) : Component.empty();
+        Component age = age(death, now);
+        Component timePart = showTime ? message("time", values, Placeholder.component("ago", age))
+                : Component.empty();
+        return message(key, displayed, Placeholder.component("world_part", worldPart),
+                Placeholder.component("time_part", timePart), Placeholder.component("ago", age),
+                TagResolver.resolver(extra));
+    }
+
+    Component age(DeathLocation death, long now) {
         long seconds = Math.max(0, now - death.timestamp()) / 1000;
         String unit;
         long value;
@@ -172,11 +182,11 @@ final class Settings {
             unit = "seconds";
             value = seconds;
         }
-        Component age = message(unit, Placeholder.unparsed("value", Long.toString(value)));
-        Component timePart = showTime ? message("time", values, Placeholder.component("ago", age))
-                : Component.empty();
-        return message(key, displayed, Placeholder.component("world_part", worldPart),
-                Placeholder.component("time_part", timePart), Placeholder.component("ago", age));
+        return message(unit, Placeholder.unparsed("value", Long.toString(value)));
+    }
+
+    String coordinates(DeathLocation death) {
+        return coordinate(death.x()) + ", " + coordinate(death.y()) + ", " + coordinate(death.z());
     }
 
     private Component clickable(String text, String copied, HoverEvent<Component> hover) {
@@ -185,7 +195,7 @@ final class Settings {
                 : component;
     }
 
-    private String coordinate(double value) {
+    String coordinate(double value) {
         return BigDecimal.valueOf(value).setScale(precision, RoundingMode.HALF_UP).toPlainString();
     }
 }

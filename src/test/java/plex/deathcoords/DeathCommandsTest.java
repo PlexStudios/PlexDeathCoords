@@ -275,13 +275,50 @@ class DeathCommandsTest {
         assertTrue(JavaPlugin.class.isAssignableFrom(Class.forName(description.getMain(), false, getClass().getClassLoader())));
         assertEquals(Set.of("lastdeath", "plexdeathcoords"), description.getCommands().keySet());
         assertEquals(List.of("deathcoords"), description.getCommands().get("lastdeath").get("aliases"));
-        assertEquals("1.1.0", description.getVersion());
+        assertEquals("1.2.0", description.getVersion());
         Map<String, PermissionDefault> permissions = description.getPermissions().stream()
                 .collect(Collectors.toMap(Permission::getName, Permission::getDefault));
         assertEquals(Map.of("plexdeathcoords.use", PermissionDefault.TRUE,
                 "plexdeathcoords.clear", PermissionDefault.TRUE,
                 "plexdeathcoords.compass", PermissionDefault.TRUE,
+                "plexdeathcoords.others", PermissionDefault.OP,
                 "plexdeathcoords.admin", PermissionDefault.OP), permissions);
+        assertEquals(List.of("PlaceholderAPI"), description.getSoftDepend());
+    }
+
+    @Test
+    void staffLookupShowsAnotherPlayersDeathFromConsoleOrPlayer() throws Exception {
+        UUID target = UUID.randomUUID();
+        try (DeathStore store = store()) {
+            store.put(target, death());
+            DeathCommands handler = new DeathCommands(store, () -> defaults, () -> CompletableFuture.completedFuture(true),
+                    name -> name.equalsIgnoreCase("Target") ? new DeathCommands.Target(target, "Target") : null);
+            handler.onCommand(sender(false, Set.of("plexdeathcoords.others")), lastDeath, "lastdeath", new String[] {"target"});
+            assertTrue(messages.getLast().startsWith("Target's last death: -10, 64, 20 in world_the_end"), messages.getLast());
+            handler.onCommand(sender(true, Set.of("plexdeathcoords.others")), lastDeath, "lastdeath", new String[] {"Target"});
+            assertTrue(messages.getLast().startsWith("Target's last death"));
+            store.clear(target);
+            handler.onCommand(sender(false, Set.of("plexdeathcoords.others")), lastDeath, "lastdeath", new String[] {"Target"});
+            assertEquals("Target has no saved death location.", messages.getLast());
+        }
+    }
+
+    @Test
+    void staffLookupRejectsUnknownOrInvalidNamesAndKeepsSubcommandsFirst() throws Exception {
+        List<String> resolved = new ArrayList<>();
+        try (DeathStore store = store()) {
+            store.put(playerId, death());
+            DeathCommands handler = new DeathCommands(store, () -> defaults, () -> CompletableFuture.completedFuture(true),
+                    name -> { resolved.add(name); return null; });
+            CommandSender staff = sender(true, Set.of("plexdeathcoords.others", "plexdeathcoords.use", "plexdeathcoords.clear"));
+            handler.onCommand(staff, lastDeath, "lastdeath", new String[] {"Nobody"});
+            assertEquals("No player named Nobody has joined this server.", messages.getLast());
+            handler.onCommand(staff, lastDeath, "lastdeath", new String[] {"<red>bad name"});
+            assertEquals("No player named <red>bad name has joined this server.", messages.getLast());
+            handler.onCommand(staff, lastDeath, "lastdeath", new String[] {"clear"});
+            assertEquals("Your saved death location has been cleared.", messages.getLast());
+            assertEquals(List.of("Nobody"), resolved);
+        }
     }
 
     private CommandSender sender(boolean player, Set<String> permissions) {

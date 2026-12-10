@@ -16,7 +16,9 @@ Maintained by [ApplexDev](https://github.com/ApplexDev) / Plex Studios.
 - Point an existing held compass at the latest death, without ticking tasks.
 - Background storage writes, retries after failed saves, and a final flush on normal shutdown.
 - Configuration reload without restarting the server; cancelled deaths are ignored.
-- No additional plugin dependencies or bundled runtime libraries.
+- Staff lookup of another player's latest death, from in game or the console.
+- Optional PlaceholderAPI placeholders for scoreboards, tab lists and holograms.
+- No required plugin dependencies or bundled runtime libraries.
 
 ## Requirements
 
@@ -29,7 +31,7 @@ Maintained by [ApplexDev](https://github.com/ApplexDev) / Plex Studios.
 
 ## Installation
 
-1. Build `PlexDeathCoords-1.1.0.jar` from source, or download it from [GitHub Releases](https://github.com/PlexStudios/PlexDeathCoords/releases) when a release is available.
+1. Build `PlexDeathCoords-1.2.0.jar` from source, or download it from [GitHub Releases](https://github.com/PlexStudios/PlexDeathCoords/releases) when a release is available.
 2. Place the JAR in your Paper server's `plugins` directory.
 3. Start or restart the server.
 4. Edit `plugins/PlexDeathCoords/config.yml` if needed and run `/plexdeathcoords reload`.
@@ -46,9 +48,14 @@ death locations are not imported. Use a full server restart when replacing the J
 | `/lastdeath clear` | `plexdeathcoords.use` and `plexdeathcoords.clear` | Everyone |
 | `/deathcoords clear` | `plexdeathcoords.use` and `plexdeathcoords.clear` | Everyone |
 | `/lastdeath compass`, `/deathcoords compass` | `plexdeathcoords.use` and `plexdeathcoords.compass` | Everyone |
+| `/lastdeath <player>`, `/deathcoords <player>` | `plexdeathcoords.others` | Operators |
 | `/plexdeathcoords reload` | `plexdeathcoords.admin` | Operators |
 
-Viewing and clearing require a player. The console can reload configuration.
+`/lastdeath <player>` shows another player's latest saved death. It works from the
+console and for offline players who have joined this server before (the server's
+user cache); no Mojang lookup is made. `clear` and `compass` are subcommands, so
+players with those exact names cannot be looked up. Viewing your own death and
+clearing require a player. The console can reload configuration.
 Death tracking does not depend on command permissions. Clear suggestions disappear
 when clearing is disabled or the player lacks permission.
 
@@ -123,11 +130,29 @@ World display uses the name saved at death, so an unloaded world can still be sh
 Compass feedback is customizable with `compass-enabled`, `compass-disabled`,
 `compass-held`, `compass-world-unavailable`, `compass-different-world`, and
 `compass-failed`. The existing `no-death` and `no-permission` messages also apply.
+Staff lookup uses `other-death` (same placeholders as `last-death`, plus `<player>`),
+`other-no-death` and `player-not-found`.
 
 Reload reads and validates configuration in the background, then applies it on
 the server thread. Invalid reloads retain working settings. Duplicate YAML keys,
 explicit null settings, wrong types, and invalid formatting are rejected. One
 reload can run at a time; it does not register listeners again or reload death data.
+
+## PlaceholderAPI
+
+PlaceholderAPI is optional. When it is installed, PlexDeathCoords registers these
+placeholders. They return an empty value when the player has no saved death.
+
+| Placeholder | Value |
+| --- | --- |
+| `%plexdeathcoords_has_death%` | `true` or `false` |
+| `%plexdeathcoords_x%`, `_y%`, `_z%` | Coordinate, using `coordinate-precision` |
+| `%plexdeathcoords_coordinates%` | `x, y, z` |
+| `%plexdeathcoords_world%` | World name at the time of death |
+| `%plexdeathcoords_ago%` | Elapsed time, using the `seconds`/`minutes`/`hours`/`days` messages |
+| `%plexdeathcoords_timestamp%` | Death time in Unix epoch milliseconds |
+
+The expansion survives `/papi reload` and is removed when PlexDeathCoords shuts down.
 
 ## Storage
 
@@ -165,7 +190,7 @@ Windows PowerShell:
 .\gradlew.bat clean build
 ```
 
-The output is `build/libs/PlexDeathCoords-1.1.0.jar`. The build runs the automated
+The output is `build/libs/PlexDeathCoords-1.2.0.jar`. The build runs the automated
 tests; run them separately with `sh gradlew test` or `.\gradlew.bat test`.
 Paper, Adventure, SnakeYAML, and JUnit are not bundled in the plugin JAR.
 
